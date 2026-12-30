@@ -14,6 +14,7 @@ app.use(cors({ origin: process.env.CLIENT_URL, credentials: true })); // credent
 app.use(express.json()); // parse JSON bodies
 app.use(cookieParser()); // read cookies
 app.use("/api/auth", require("./routes/auth.routes"));
+app.use("/api/projects", require("./routes/project.routes"));
 // Health check: proves the server AND the database are reachable.
 app.get("/api/health", async (_req, res) => {
   try {
