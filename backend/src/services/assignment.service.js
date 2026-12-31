@@ -6,12 +6,9 @@ function httpError(status, message) {
   return err;
 }
 
-function isValidDate(value) {
-  return typeof value === "string" && !isNaN(Date.parse(value));
-}
+async function assignProject(body) {
+  const { employeeId, projectId, startDate, endDate } = body || {};
 
-async function assignProject({ employeeId, projectId, startDate, endDate }) {
-  // 1. Required fields
   if (!employeeId || !projectId || !startDate || !endDate) {
     throw httpError(
       400,
@@ -19,52 +16,51 @@ async function assignProject({ employeeId, projectId, startDate, endDate }) {
     );
   }
 
-  // 2. Date checks
-  if (!isValidDate(startDate) || !isValidDate(endDate)) {
-    throw httpError(400, "Dates must be valid, for example 2026-01-15");
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+  if (isNaN(start) || isNaN(end)) {
+    throw httpError(400, "Dates must be valid (YYYY-MM-DD)");
   }
-  if (new Date(endDate) < new Date(startDate)) {
-    throw httpError(400, "endDate cannot be before startDate");
+  if (end < start) {
+    throw httpError(400, "endDate must be on or after startDate");
   }
 
-  // 3. Employee must exist, be active, and have the Employee role
-  const user = await repo.getUserById(employeeId);
+  const user = await repo.getUserById(Number(employeeId));
   if (!user) throw httpError(404, "Employee not found");
-  if (!user.IsActive) throw httpError(400, "Employee is not active");
   if (user.Role !== "Employee") {
-    throw httpError(
-      400,
-      "Projects can only be assigned to users with the Employee role",
-    );
+    throw httpError(400, "Only users with the Employee role can be assigned");
   }
 
-  // 4. Project must exist
-  const project = await repo.getProjectById(projectId);
+  const project = await repo.getProjectById(Number(projectId));
   if (!project) throw httpError(404, "Project not found");
 
-  // 5. No overlapping assignment
-  const overlap = await repo.findOverlap({
-    employeeId,
-    projectId,
+  const overlap = await repo.findOverlap(
+    Number(employeeId),
+    Number(projectId),
     startDate,
     endDate,
-  });
+  );
   if (overlap) {
     throw httpError(
       409,
-      "Employee already has an assignment on this project for these dates",
+      "This employee already has an overlapping assignment on this project",
     );
   }
 
-  return repo.createAssignment({ employeeId, projectId, startDate, endDate });
+  return repo.insertAssignment(
+    Number(employeeId),
+    Number(projectId),
+    startDate,
+    endDate,
+  );
 }
 
-async function listAssignments() {
-  return repo.getAllAssignments();
+function listAssignments() {
+  return repo.listAll();
 }
 
-async function getMyAssignments(employeeId) {
-  return repo.getActiveAssignmentsForEmployee(employeeId);
+function getMyAssignments(userId) {
+  return repo.listActiveForEmployee(userId);
 }
 
 module.exports = { assignProject, listAssignments, getMyAssignments };

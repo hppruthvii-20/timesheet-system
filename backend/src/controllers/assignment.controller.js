@@ -9,10 +9,9 @@ async function create(req, res, next) {
   }
 }
 
-async function list(req, res, next) {
+async function list(_req, res, next) {
   try {
-    const data = await service.listAssignments();
-    res.json({ data });
+    res.json({ data: await service.listAssignments() });
   } catch (err) {
     next(err);
   }
@@ -20,8 +19,10 @@ async function list(req, res, next) {
 
 async function mine(req, res, next) {
   try {
-    const data = await service.getMyAssignments(req.user.id);
-    res.json({ data });
+    // Works whichever field your verifyToken sets
+    const userId =
+      req.user.userId ?? req.user.UserId ?? req.user.id ?? req.user.sub;
+    res.json({ data: await service.getMyAssignments(Number(userId)) });
   } catch (err) {
     next(err);
   }
