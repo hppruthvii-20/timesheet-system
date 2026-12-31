@@ -15,6 +15,8 @@ app.use(express.json()); // parse JSON bodies
 app.use(cookieParser()); // read cookies
 app.use("/api/auth", require("./routes/auth.routes"));
 app.use("/api/projects", require("./routes/project.routes"));
+const assignmentRoutes = require("./routes/assignment.routes");
+app.use("/api/assignments", assignmentRoutes);
 // Health check: proves the server AND the database are reachable.
 app.get("/api/health", async (_req, res) => {
   try {
